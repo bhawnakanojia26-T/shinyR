@@ -1,0 +1,249 @@
+---
+title: "Interactive Business Analytics Using R and Shiny: The Radiant Package"
+subtitle: "Data Analysis for Decision-Making (WS 2026) · Prof. Dr. Stephan Huber"
+author: "Bhawna Kanojia"
+institute: "Hochschule Fresenius · Matriculation No. 401519594 · Email: [kanojia.bhawna@stud.hs-fresenius.de]"
+date: "09 December 2026"
+bibliography: ../handout/references.bib
+csl: https://www.zotero.org/styles/apa
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    slide-number: true
+    transition: none
+    embed-resources: true
+    width: 1280
+    height: 720
+    footer: "Kanojia · Interactive Business Analytics with Radiant · WS 2026"
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## Introduction to Business Analytics
+
+::: {.columns}
+::: {.column width="55%"}
+- **Meaning:** using data, statistical analysis and models to support management decisions [@chen2012]
+- **Why it matters:** data-driven decisions rely on evidence rather than intuition alone [@mcafee2012]
+- **Applications:** pricing, demand forecasting, marketing effectiveness, inventory, customer segmentation
+:::
+::: {.column width="45%"}
+::: {.note-box}
+**Core question of this talk:** How can managers *without* programming skills analyse business data interactively?
+:::
+:::
+:::
+
+::: {.notes}
+(~1 min) Begin with the decision-maker's view. Business analytics means turning data into insight that supports a decision. Chen, Chiang and Storey (2012) describe business intelligence and analytics as a field that grew with big data. McAfee and Brynjolfsson (2012) argue that managers who rely on data can decide better than those who rely on intuition alone. Give one example: a retailer deciding how much to spend on advertising. Then introduce the question: how can non-programmers do this analysis? That leads to R, Shiny and Radiant.
+:::
+
+## Introduction to R Programming
+
+- **What is R?** A free, open-source language and environment for statistical computing and graphics [@rcore]
+- **Applications in data analysis:** importing, cleaning, summarising, visualising and modelling data [@wickham2025r4ds]
+- **RStudio environment:** script editor, console, environment pane, plots/viewer pane
+- **Strength:** reproducible — every step is written as code and can be repeated
+
+::: {.notes}
+(~1 min) R is a language designed for statistics. It is free and widely used in research and business. RStudio is the editor most people use: script on top left, console below, objects in the environment, and plots on the right. The key idea is reproducibility: code documents exactly what was done. The downside for managers is that they must learn to write code, which is the problem Radiant addresses.
+:::
+
+## Understanding Shiny
+
+- **What is Shiny?** An R package for building interactive web applications directly from R code [@shinypkg; @wickham2021shiny]
+- **Interactive web apps:** users change inputs (menus, sliders, buttons) and the results update immediately in the browser
+- **Relationship to R:** the analysis runs in R on the back end; Shiny provides the interface in the browser, so no HTML, CSS or JavaScript is required [@wickham2021shiny]
+
+::: {.note-box}
+Input (user) → R computation → Output (table or plot), updated automatically
+:::
+
+::: {.notes}
+(~1 min) Shiny connects R with the web browser. A user selects something in the browser, R recalculates, and the output updates. Wickham (2021) describes Shiny as a framework for creating web applications using R code, designed for data scientists. Emphasise that Radiant is itself a Shiny application — that is the link to the next slide.
+:::
+
+## Introduction to Radiant
+
+- **Definition and purpose:** a platform-independent, browser-based interface for business analytics in R, built on Shiny [@radiantpkg]
+- **Relationship:** Radiant = R (analysis engine) + Shiny (interface) + a set of analysis packages
+- **Graphical user interface:** menus instead of code — Data, Design, Basics, Model, Multivariate [@radiantdocs]
+- **How it simplifies analytics:** point-and-click analysis; reproducible reports can still be created in *Report > Rmd*
+
+::: {.small-text}
+Current CRAN version: 1.6.7 (published January 2026); requires R ≥ 4.3.0 [@radiantpkg]
+:::
+
+::: {.notes}
+(~1.5 min) Radiant was created by Vincent Nijs. It is a Shiny app that bundles several R packages: radiant.data, radiant.design, radiant.basics, radiant.model and radiant.multivariate. Users work through menus, but the underlying work is still done by R, so results are transparent. Mention that the Report > Rmd tab can record the analysis as reproducible code, which links the GUI to R programming. The version information comes from the CRAN page; check it again before presenting.
+:::
+
+## Main Analytical Features of Radiant
+
+| Menu (package) | Examples of functionality |
+|---|---|
+| **Data** (radiant.data) | load, view, transform, combine data; descriptive statistics (Explore, Pivot); Visualize |
+| **Basics** (radiant.basics) | compare means and proportions, cross-tabs, correlation |
+| **Model** (radiant.model) | linear and logistic regression, neural networks, evaluation, decision tools |
+| **Multivariate** (radiant.multivariate) | cluster analysis, factor analysis, conjoint analysis |
+
+::: {.small-text}
+Source: Radiant documentation and package descriptions [@radiantdocs; @radiantpkg]. Design (radiant.design) covers experimental design and sampling.
+:::
+
+::: {.notes}
+(~1.5 min) Walk through the table from top to bottom. Data management and descriptive statistics come first, then visualisation. Basics offers classical tests and correlation. Model includes regression, which I will demonstrate. Multivariate covers methods such as clustering and factor analysis, which other classmates present. Keep it short; the demonstration comes in two slides.
+:::
+
+## Practical Business Case
+
+- **Company (hypothetical):** a retailer with 5 product categories and 2 stores
+- **Data:** 120 monthly observations (simulated): category, month, store, units sold, unit price, advertising spend, revenue
+- **Business questions**
+  1. Which categories generate the most revenue?
+  2. How does revenue change over the year?
+  3. Is higher advertising spend associated with higher revenue?
+
+::: {.note-box}
+All data are **hypothetical and simulated** for teaching. Results are illustrative, not real research findings.
+:::
+
+::: {.notes}
+(~1 min) Make clear that this is a made-up company. The dataset is in the project folder (data/retail_sales.csv). The three questions guide the demonstration: compare categories, look at seasonality, and examine advertising and revenue. A manager would ask exactly these questions when planning the next marketing budget.
+:::
+
+## Revenue by Category and Month (Simulated Data)
+
+```{r}
+#| layout-ncol: 2
+#| fig-width: 5.5
+#| fig-height: 4.2
+library(ggplot2)
+library(dplyr)
+retail <- read.csv("../data/retail_sales.csv", stringsAsFactors = TRUE)
+retail$Month <- factor(retail$Month, levels = month.abb)
+by_cat <- retail |> group_by(Category) |> summarise(total = sum(Revenue_EUR))
+by_month <- retail |> group_by(Month) |> summarise(total = sum(Revenue_EUR))
+p1 <- ggplot(by_cat, aes(reorder(Category, total), total)) +
+  geom_col(fill = "#1F3A5F") + coord_flip() +
+  labs(x = NULL, y = "Total revenue (EUR)", title = "By category") + theme_minimal(base_size = 14)
+p2 <- ggplot(by_month, aes(Month, total, group = 1)) +
+  geom_line(colour = "#1F3A5F", linewidth = 1) + geom_point(colour = "#5B9BD5", size = 2) +
+  labs(x = NULL, y = "Total revenue (EUR)", title = "By month") + theme_minimal(base_size = 14)
+p1
+p2
+```
+
+::: {.small-text}
+Figure produced with ggplot2 from the simulated data set in this project. Illustrative only.
+:::
+
+::: {.notes}
+(~1 min) This figure is generated live from the CSV when the slides are rendered, so it is not an invented result. Read off the highest and lowest categories and any seasonal pattern directly from the figure after you render it. Say that in Radiant the same chart comes from Data > Visualize.
+:::
+
+## Practical Demonstration in Radiant
+
+::: {.columns}
+::: {.column width="50%"}
+**Launch** (RStudio console)
+
+```r
+radiant::radiant()
+```
+
+or *Addins > Start radiant*
+
+1. **Data > Manage:** load `retail_sales.csv` (type: csv)
+2. **Data > Explore:** mean, sd of revenue by Category
+3. **Data > Visualize:** bar chart; scatter plot
+4. **Model > Linear regression (OLS):** response `Revenue_EUR`, explanatory `Ad_Spend_EUR`
+:::
+::: {.column width="50%"}
+**Same analysis as code** (`R/radiant_demo.R`)
+
+```r
+library(radiant)
+retail <- read.csv("data/retail_sales.csv",
+                   stringsAsFactors = TRUE)
+explore(retail, vars = "Revenue_EUR",
+        byvar = "Category",
+        fun = c("n_obs", "mean", "sd"))
+res <- regress(retail,
+               rvar = "Revenue_EUR",
+               evar = "Ad_Spend_EUR")
+summary(res)
+```
+:::
+:::
+
+::: {.notes}
+(~2.5 min) Switch to RStudio and run the live demonstration. Open the project, run radiant::radiant(), and follow the four steps. At each step say what you do and why: import, describe, visualise, model. When the regression table appears, read the Ad_Spend_EUR coefficient aloud as "the average change in revenue, in euros, for one extra euro of advertising in this simulated data", mention R-squared as the share of variation explained, and remind the audience that association is not causation. Add real screenshots from your own session here only if you take them yourself. Have a backup: the script R/radiant_demo.R runs the same steps if the app does not start.
+:::
+
+## Advantages, Limitations and Conclusion
+
+::: {.columns}
+::: {.column width="50%"}
+**Advantages**
+
+- No programming needed to start
+- Free and open source; runs in the browser
+- Transparent: built on R, results can be reproduced
+- Fast exploration for decision-makers and students
+:::
+::: {.column width="50%"}
+**Limitations**
+
+- Less flexible than writing R code
+- Mainly a set of standard methods
+- Needs a working R/RStudio installation
+- Results need careful interpretation (association ≠ causation)
+:::
+:::
+
+::: {.note-box}
+**Conclusion:** Radiant links R's analytical power with an accessible interface, helping managers explore data and support decisions, but it complements rather than replaces statistical judgement.
+:::
+
+::: {.notes}
+(~1.5 min) Summarise strengths and limits honestly. The strength is accessibility with transparency. The limits are flexibility, installation effort and the need to interpret results carefully. Close by repeating the core question and the answer: Radiant lets non-programmers use R-based analytics interactively. Then announce the exercise and the URLs of the handout and slides. Invite questions.
+:::
+
+## Class Exercise: Explore the Data Frame {.smaller}
+
+**Task:** type this code into RStudio (no file needed), run it, and answer the questions. *(Hypothetical data)*
+
+```{r}
+#| echo: true
+#| comment: "#>"
+retail <- data.frame(                                          # 1. create data
+  Category   = rep(c("Electronics", "Clothing", "Home", "Toys"), each = 3),
+  Month      = rep(c("Jan", "Feb", "Mar"), times = 4),
+  Units_Sold = c(30, 36, 42,  80, 95, 110,  55, 62, 70,  60, 66, 75),
+  Unit_Price = c(180, 175, 185,  45, 44, 46,  70, 72, 69,  28, 27, 29),
+  Ad_Spend   = c(2000, 3000, 4000,  1500, 2500, 3500,  1800, 2600, 3200,  1200, 2000, 2800))
+retail$Revenue <- retail$Units_Sold * retail$Unit_Price        # revenue = units x price
+aggregate(Revenue ~ Category, data = retail, FUN = mean)       # 2. mean by category
+m <- lm(Revenue ~ Ad_Spend, data = retail)                     # 3. regression
+round(c(slope = coef(m)[[2]], R2 = summary(m)$r.squared), 2)
+```
+
+**Questions:** (a) Which category has the highest mean revenue? (b) What does the slope mean in business language? (c) Does advertising *cause* revenue? Why or why not?
+
+::: {.notes}
+(~1 min to introduce, ~8 min for students, ~2 min discussion) Students type the data frame themselves, so they need no CSV file. The code is also in exercise/student_data_code.R so you can share it as text in the chat or on ILIAS. The output on this slide is produced by R when the slides are rendered. The data are made up: 12 rows, 4 categories, 3 months. Expected answers: (a) read it from the table; (b) the slope is the average change in revenue in EUR for one extra EUR of advertising, an association in this made-up data; R2 is the share of variation explained; (c) no, association is not causation, because category, season and price also matter. Instructor solution for the larger CSV version: exercise/exercise_solution.R.
+:::
+
+## References
+
+::: {.small-text}
+::: {#refs}
+:::
+:::
+
+::: {.notes}
+ Leave visible during questions. Hand out the exercise (exercise/student_exercise.qmd).
+:::

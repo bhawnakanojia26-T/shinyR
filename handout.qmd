@@ -1,0 +1,164 @@
+---
+title: "Interactive Business Analytics Using R and Shiny: The Radiant Package"
+shorttitle: "Business Analytics with Radiant"
+author:
+  - name: Bhawna Kanojia
+    corresponding: true
+    email: "kanojia.bhawna@stud.hs-fresenius.de"
+    affiliations:
+      - ref: hsf
+affiliations:
+  - id: hsf
+    name: "Hochschule Fresenius"
+    department: "Data Analysis for Decision-Making (WS 2026), Prof. Dr. Stephan Huber"
+author-note:
+  disclosures:
+    gratitude: "Matriculation number: 401519594. Handout accompanying the presentation of 09 December 2026."
+abstract: "Business analytics supports managerial decisions with data, but programming barriers can prevent decision-makers from using R. This handout introduces Radiant, a browser-based interface for R built on Shiny. It outlines the technical relationship between R, Shiny and Radiant, summarises its main analytical tools, and illustrates a workflow with a hypothetical retail data set. Advantages, limitations and implications for business practice are discussed."
+keywords: [business analytics, R, Shiny, Radiant, regression]
+bibliography: references.bib
+csl: ../presentation/apa.csl
+floatsintext: true
+numbered-lines: false
+mask: false
+format:
+  apaquarto-html:
+    embed-resources: true
+  apaquarto-pdf:
+    documentmode: man
+    a4paper: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+<!--
+SETUP (once, from the project root):  quarto add wjschne/apaquarto
+RENDER:  quarto render handout/handout.qmd --to apaquarto-html
+         quarto render handout/handout.qmd --to apaquarto-pdf
+The PDF needs LaTeX (TinyTeX): quarto install tinytex
+-->
+
+```{r}
+#| label: setup
+library(dplyr)
+library(ggplot2)
+data_path <- if (file.exists("data/retail_sales.csv")) "data/retail_sales.csv" else "../data/retail_sales.csv"
+retail <- read.csv(data_path, stringsAsFactors = TRUE)
+m <- lm(Revenue_EUR ~ Ad_Spend_EUR, data = retail)
+b1 <- unname(coef(m)["Ad_Spend_EUR"])
+r2 <- summary(m)$r.squared
+```
+
+# Introduction and Background
+
+Business analytics uses data, statistical methods and models to support managerial decisions. @chen2012 trace the development of business intelligence and analytics from structured, database-centred systems towards web-based and, later, mobile and sensor-based data, showing why organisations need analysts who can work with increasingly diverse data. @mcafee2012 argue that managers should base more decisions on data and less on intuition alone. Putting this into practice requires software that decision-makers can actually use. Many tools are either easy but limited, or powerful but code-based. Radiant is one attempt to combine the analytical power of R with a graphical interface [@radiantpkg].
+
+# R, Shiny and Radiant: Technical Overview
+
+R is a free language and environment for statistical computing and graphics [@rcore]. Its strength for analysis is that every step is written as code, so results can be reproduced [@wickham2025r4ds]. Shiny is an R package for building interactive web applications: users change inputs in a browser, R recomputes the results, and the output is updated [@shinypkg; @wickham2021shiny]. Because Shiny handles the web layer, developers do not need HTML, CSS or JavaScript [@wickham2021shiny].
+
+Radiant is a Shiny application. According to its CRAN description, it is a platform-independent, browser-based interface for business analytics in R that combines the packages radiant.data, radiant.design, radiant.basics, radiant.model and radiant.multivariate [@radiantpkg]. At the time of writing, version 1.6.7 (January 2026) requires R 4.3.0 or higher and is licensed under AGPL-3 [@radiantpkg]. R therefore performs the calculations, Shiny provides the interface, and Radiant provides the analytical menus. From RStudio, the app is started with `radiant::radiant()`, with `radiant::radiant_viewer()` for the Viewer pane, or via the *Addins* menu [@radiantdocs].
+
+# Main Analytical Capabilities
+
+@tbl-menus summarises the menus described in the package descriptions and official documentation [@radiantpkg; @radiantdocs]. Beyond these tools, the analysis state can be saved and reloaded, and reproducible R Markdown reports can be created in *Report > Rmd* [@radiantdocs]. This is important for academic use: point-and-click work does not have to remain undocumented.
+
+::: {#tbl-menus apa-note="Own summary of the Radiant documentation."}
+
+| Menu | Package | Examples |
+|:--|:--|:----------|
+| Data | radiant.data | Load, view, transform, summarise and visualise data |
+| Design | radiant.design | Experimental design, sampling, sample size |
+| Basics | radiant.basics | Comparing means and proportions, cross-tabs, correlation |
+| Model | radiant.model | Regression, logistic regression, neural networks, evaluation, decision tools |
+| Multivariate | radiant.multivariate | Cluster, factor and conjoint analysis |
+
+Radiant Menus and Example Tools
+:::
+
+# Practical Retail Business Application
+
+To illustrate the workflow, I use a **hypothetical** data set of `r nrow(retail)` simulated observations from a retail company (five product categories, twelve months, two stores). The variables are product category, month, store, units sold, unit price, advertising expenditure and revenue (in EUR). The data were generated for teaching and are not real company data; all results below describe the simulated data only and are illustrative.
+
+The workflow follows four steps: (1) import the CSV file (*Data > Manage*); (2) describe revenue by category (*Data > Explore*); (3) visualise relationships (*Data > Visualize*); (4) estimate a linear regression (*Model > Linear regression (OLS)*). The same steps can be run in code with the Radiant functions:
+
+```{r}
+#| label: code-radiant
+#| echo: true
+#| eval: false
+library(radiant)
+retail <- read.csv("data/retail_sales.csv", stringsAsFactors = TRUE)
+explore(retail, vars = "Revenue_EUR", byvar = "Category",
+        fun = c("n_obs", "mean", "sd"))
+res <- regress(retail, rvar = "Revenue_EUR", evar = "Ad_Spend_EUR")
+summary(res)
+```
+
+The complete, commented scripts are in `R/radiant_demo.R` and `R/analysis.R`. Here, the regression is computed with base R so that the figures in the text are generated automatically when this document is rendered.
+
+@fig-ad shows the relationship between advertising and revenue. In the simple regression of revenue on advertising, an additional EUR 1,000 of advertising is associated with about EUR `r format(round(b1 * 1000), big.mark = ",")` more revenue, and advertising alone accounts for `r round(100 * r2)`% of the variation in revenue (R² = `r round(r2, 2)`). In business language: in this simulated company, stores and months with higher advertising tend to have higher revenue, but much of the variation remains unexplained, for example by differences between categories and seasons.
+
+```{r}
+#| label: fig-ad
+#| fig-cap: "Advertising Expenditure and Revenue in the Simulated Retail Data"
+#| apa-note: "Simulated data. The line shows a linear fit with its 95% confidence band."
+#| fig-width: 5.5
+#| fig-height: 3.2
+ggplot(retail, aes(Ad_Spend_EUR, Revenue_EUR)) +
+  geom_point(colour = "#5B9BD5", alpha = 0.7) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = "#1F3A5F") +
+  labs(x = "Advertising expenditure (EUR)", y = "Revenue (EUR)") +
+  theme_minimal(base_size = 10)
+```
+
+# Business Implications and Limitations
+
+For managers, an interface such as Radiant shortens the path from question to evidence: the questions of the case (which categories earn the most, how revenue changes during the year, whether advertising is associated with revenue) can be explored without writing code. Because Radiant is built on R, the results remain transparent and reproducible [@radiantdocs].
+
+There are also limitations. First, a menu-driven tool offers a set of standard methods and is less flexible than programming in R. Second, it requires a working R installation and compatible package versions [@radiantpkg]. Third, a regression shows association, not causation: a positive coefficient does not prove that more advertising *causes* more revenue, because categories, seasons and other factors also matter. Users still need statistical judgement.
+
+# Conclusion
+
+Radiant combines R, Shiny and a set of analysis packages into an accessible environment for business analytics. The hypothetical retail example shows how importing data, describing it, visualising it and estimating a simple regression can be done interactively and reproduced in code. Radiant complements, rather than replaces, programming skills and careful interpretation.
+
+{{< pagebreak >}}
+
+# References
+
+::: {#refs}
+:::
+
+{{< pagebreak >}}
+
+# Use of AI Tools
+
+AI assistance was used in preparing this submission. Details are documented in `documentation/AI_use_log.md`.
+
+# Affidavit
+
+I hereby affirm that this submitted paper was authored unaided and solely by me. Additionally, no other sources than those in the reference list were used. Parts of this paper, including tables and figures, that have been taken either verbatim or analogously from other works have in each case been properly cited with regard to their origin and authorship. This paper either in parts or in its entirety, be it in the same or similar form, has not been submitted to any other examination board and has not been published.
+
+I acknowledge that the university may use plagiarism detection software to check my thesis. I agree to cooperate with any investigation of suspected plagiarism and to provide any additional information or evidence requested by the university.
+
+**Checklist:**
+
+- [x] My handout contains 3-5 pages of text (The front page, the affidavit, and the reference list do not count).
+- [x] My submission contains the Quarto file of the handout.
+- [x] My submission contains the Quarto file of the presentation.
+- [x] My submission contains the HTML file of the handout.
+- [x] My submission contains the HTML file of the presentation.
+- [x] My submission contains the PDF file of the handout.
+- [x] My submission contains the PDF file of the presentation.
+- [x] The title page of my presentation and handout contain personal details (name, email, matriculation number).
+- [x] My handout contains a bibliography, created using BibTeX with an APA citation style.
+- [x] Either the handout or the presentation contains R code that verifies my expertise in coding.
+- [x] The Affidavit is filled out correctly.
+- [x] The PDF and HTML files of the presentation and the handout are published on GitHub Pages.
+- [x] I submitted a pull request to the repository <https://github.com/hubchev/make_a_pull_request>, where I added my GitHub username and the repository related to this submission to the file <https://github.com/hubchev/make_a_pull_request/dadm_ws26.md>.
+
+| **Name:** Bhawna Kanojia
+| **Date:** 06 December 2026
+| **Place:** Cologne
+| **Signature:** Bhawna Kanojia
